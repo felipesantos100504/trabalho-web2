@@ -1,20 +1,34 @@
-<h2>Editar inscrição</h2>
-<p>
-    <strong>Participante:</strong> {{inscricao.usuario.nome}}<br>
-    <strong>Evento:</strong> {{inscricao.evento.titulo}} ({{formatarData inscricao.evento.data}})
-</p>
-<form action="/inscricaoUpdate" method="post">
-    <input type="hidden" name="id" value="{{inscricao.id}}">
-    <div class="form-group">
-        <label for="status">Status</label>
-        <select class="form-control" id="status" name="status">
-            <option value="confirmada" {{#if (eq inscricao.status 'confirmada')}}selected{{/if}}>Confirmada</option>
-            <option value="cancelada" {{#if (eq inscricao.status 'cancelada')}}selected{{/if}}>Cancelada</option>
-        </select>
+<div class="cabecalho">
+    <div class="cabecalho-textos">
+        <span class="sobretitulo">Inscrições</span>
+        <h1>Editar inscrição</h1>
+        <p>Reativar uma inscrição cancelada ocupa uma vaga de novo.</p>
     </div>
-    <div class="form-group form-check">
-        <input type="checkbox" class="form-check-input" id="presenca" name="presenca" {{#if inscricao.presenca}}checked{{/if}}>
-        <label class="form-check-label" for="presenca">Participante esteve presente</label>
+</div>
+
+<div class="cartao cartao-form">
+    <div class="resumo">
+        <span>Participante</span>
+        <strong>{{inscricao.usuario.nome}}</strong>
+        <span class="mt-2">Evento</span>
+        <strong>{{inscricao.evento.titulo}} ({{formatarData inscricao.evento.data}})</strong>
     </div>
-    <button type="submit" class="btn btn-primary">Salvar</button>
-</form>
+    <form action="/inscricaoUpdate" method="post">
+        <input type="hidden" name="id" value="{{inscricao.id}}">
+        <div class="form-group">
+            <label for="status">Status</label>
+            <select class="form-control" id="status" name="status">
+                <option value="confirmada" {{#if (eq inscricao.status 'confirmada')}}selected{{/if}}>Confirmada</option>
+                <option value="cancelada" {{#if (eq inscricao.status 'cancelada')}}selected{{/if}}>Cancelada</option>
+            </select>
+        </div>
+        <div class="form-group form-check">
+            <input type="checkbox" class="form-check-input" id="presenca" name="presenca" {{#if inscricao.presenca}}checked{{/if}}>
+            <label class="form-check-label" for="presenca">Participante esteve presente</label>
+        </div>
+        <div class="botoes-form">
+            <button type="submit" class="btn btn-primary">Salvar</button>
+            <a class="btn btn-claro" href="/inscricaoList">Cancelar</a>
+        </div>
+    </form>
+</div>

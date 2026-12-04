@@ -1,25 +1,39 @@
-<h2>Editar usuário</h2>
-<form action="/usuarioUpdate" method="post">
-    <input type="hidden" name="id" value="{{usuario.id}}">
-    <div class="form-group">
-        <label for="nome">Nome</label>
-        <input type="text" class="form-control" id="nome" name="nome" value="{{usuario.nome}}" required>
+<div class="cabecalho">
+    <div class="cabecalho-textos">
+        <span class="sobretitulo">Usuários</span>
+        <h1>Editar usuário</h1>
+        <p>Deixe a senha em branco para manter a atual.</p>
     </div>
-    <div class="form-group">
-        <label for="login">Login</label>
-        <input type="text" class="form-control" id="login" name="login" value="{{usuario.login}}" required>
-    </div>
-    <div class="form-group">
-        <label for="senha">Nova senha</label>
-        <input type="password" class="form-control" id="senha" name="senha" placeholder="Deixe em branco para manter a atual">
-    </div>
-    <div class="form-group">
-        <label for="tipo">Perfil</label>
-        <select class="form-control" id="tipo" name="tipo">
-            {{#each perfis}}
-            <option value="{{valor}}" {{#if (eq valor ../usuario.tipo)}}selected{{/if}}>{{nome}}</option>
-            {{/each}}
-        </select>
-    </div>
-    <button type="submit" class="btn btn-primary">Salvar</button>
-</form>
+</div>
+
+<div class="cartao cartao-form">
+    <form action="/usuarioUpdate" method="post">
+        <input type="hidden" name="id" value="{{usuario.id}}">
+        <div class="form-group">
+            <label for="nome">Nome</label>
+            <input type="text" class="form-control" id="nome" name="nome" value="{{usuario.nome}}" required>
+        </div>
+        <div class="form-row">
+            <div class="form-group col-md-6">
+                <label for="login">Login</label>
+                <input type="text" class="form-control" id="login" name="login" value="{{usuario.login}}" required>
+            </div>
+            <div class="form-group col-md-6">
+                <label for="senha">Nova senha</label>
+                <input type="password" class="form-control" id="senha" name="senha" placeholder="Em branco: mantém a atual">
+            </div>
+        </div>
+        <div class="form-group">
+            <label for="tipo">Perfil</label>
+            <select class="form-control" id="tipo" name="tipo">
+                {{#each perfis}}
+                <option value="{{valor}}" {{#if (eq valor ../usuario.tipo)}}selected{{/if}}>{{nome}}</option>
+                {{/each}}
+            </select>
+        </div>
+        <div class="botoes-form">
+            <button type="submit" class="btn btn-primary">Salvar</button>
+            <a class="btn btn-claro" href="/usuarioList">Cancelar</a>
+        </div>
+    </form>
+</div>

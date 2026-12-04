@@ -1,6 +1,8 @@
-<div class="alert alert-danger">
-    <h4 class="alert-heading">Ops!</h4>
-    <p class="mb-0">{{mensagem}}</p>
+<div class="cartao cartao-erro">
+    <h1>Não foi possível continuar</h1>
+    <p>{{mensagem}}</p>
+    <div class="botoes-form">
+        <a class="btn btn-claro" href="javascript:history.back()">Voltar</a>
+        <a class="btn btn-primary" href="/home">Ir para o início</a>
+    </div>
 </div>
-<a class="btn btn-secondary" href="javascript:history.back()">Voltar</a>
-<a class="btn btn-link" href="/home">Ir para a home</a>

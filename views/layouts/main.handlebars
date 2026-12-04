@@ -6,76 +6,51 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Sistema de Eventos Acadêmicos</title>
     <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/4.4.1/css/bootstrap.min.css">
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.16.0/umd/popper.min.js"></script>
-    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/4.4.1/js/bootstrap.min.js"></script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
     <link rel="stylesheet" href="/css/estilo.css">
 </head>
 
 <body>
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
-        <a class="navbar-brand" href="/home">Eventos Acadêmicos</a>
-        <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#menu"
-            aria-controls="menu" aria-expanded="false" aria-label="Abrir menu">
-            <span class="navbar-toggler-icon"></span>
-        </button>
+    <div class="app">
+        <aside class="menu-lateral">
+            <a class="marca" href="/home">
+                <span class="marca-icone">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>
+                </span>
+                <span class="marca-texto">Eventos<small>Acadêmicos</small></span>
+            </a>
 
-        <div class="collapse navbar-collapse" id="menu">
-            <ul class="navbar-nav mr-auto">
-                {{!-- Renderização condicional: cada item só aparece para os perfis que podem usá-lo --}}
-                <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle" href="#" data-toggle="dropdown">Eventos</a>
-                    <div class="dropdown-menu">
-                        {{#if podeCriarEvento}}<a class="dropdown-item" href="/eventoCreate">Criar</a>{{/if}}
-                        <a class="dropdown-item" href="/eventoList">Listar</a>
-                    </div>
-                </li>
+            {{!-- Renderização condicional: cada item só aparece para os perfis que podem usá-lo
+                  (a proteção de verdade continua nos middlewares das rotas) --}}
+            <nav class="menu-links">
+                <a href="/eventoList">Eventos</a>
+                <a href="/inscricaoList">
+                    {{#if isAdmin}}Inscrições{{else}}{{#if isOrganizador}}Inscrições dos meus eventos{{else}}Minhas inscrições{{/if}}{{/if}}
+                </a>
+                <a href="/categoriaList">Categorias</a>
+                <a href="/localList">Locais</a>
+                {{#if isAdmin}}<a href="/usuarioList">Usuários</a>{{/if}}
+            </nav>
 
-                <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle" href="#" data-toggle="dropdown">Inscrições</a>
-                    <div class="dropdown-menu">
-                        {{#if podeInscrever}}<a class="dropdown-item" href="/inscricaoCreate">Nova inscrição</a>{{/if}}
-                        <a class="dropdown-item" href="/inscricaoList">
-                            {{#if isAdmin}}Todas{{else}}{{#if isOrganizador}}Dos meus eventos{{else}}Minhas inscrições{{/if}}{{/if}}
-                        </a>
-                    </div>
-                </li>
+            <div class="usuario-logado">
+                <strong>{{login}}</strong>
+                <span>{{nomePerfil}}</span>
+                <a href="/logout">Sair</a>
+            </div>
+        </aside>
 
-                <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle" href="#" data-toggle="dropdown">Categorias</a>
-                    <div class="dropdown-menu">
-                        {{#if isAdmin}}<a class="dropdown-item" href="/categoriaCreate">Criar</a>{{/if}}
-                        <a class="dropdown-item" href="/categoriaList">Listar</a>
-                    </div>
-                </li>
+        <main class="conteudo">
+            {{{body}}}
+        </main>
+    </div>
 
-                <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle" href="#" data-toggle="dropdown">Locais</a>
-                    <div class="dropdown-menu">
-                        {{#if isAdmin}}<a class="dropdown-item" href="/localCreate">Criar</a>{{/if}}
-                        <a class="dropdown-item" href="/localList">Listar</a>
-                    </div>
-                </li>
-
-                {{#if isAdmin}}
-                <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle" href="#" data-toggle="dropdown">Usuários</a>
-                    <div class="dropdown-menu">
-                        <a class="dropdown-item" href="/usuarioCreate">Criar</a>
-                        <a class="dropdown-item" href="/usuarioList">Listar</a>
-                    </div>
-                </li>
-                {{/if}}
-            </ul>
-
-            <span class="navbar-text mr-3">{{login}} ({{nomePerfil}})</span>
-            <a class="btn btn-outline-light btn-sm" href="/logout">Sair</a>
-        </div>
-    </nav>
-
-    <main class="container my-4">
-        {{{body}}}
-    </main>
+    <script>
+        // Destaca no menu o link da seção atual (ex.: /eventoUpdate/3 -> "Eventos")
+        var secao = location.pathname.match(/^\/(evento|inscricao|categoria|local|usuario)/);
+        document.querySelectorAll('.menu-links a').forEach(function (link) {
+            if (secao && link.getAttribute('href').indexOf('/' + secao[1]) === 0) link.classList.add('ativo');
+        });
+    </script>
 </body>
 
 </html>

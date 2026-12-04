@@ -34,7 +34,16 @@ app.engine('handlebars', handlebars.engine({
             const d = new Date(data);
             const p = (n) => String(n).padStart(2, '0');
             return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
-        }
+        },
+        // Partes da data para o cartão do evento: "02" e "dez · 19:00"
+        dia: (data) => String(new Date(data).getDate()).padStart(2, '0'),
+        mesHora: (data) => {
+            const d = new Date(data);
+            const mes = d.toLocaleString('pt-BR', { month: 'short' }).replace('.', '');
+            return `${mes} · ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+        },
+        // Largura da barra de vagas: 2 de 100 -> 2
+        porcentagem: (parte, total) => total ? Math.min(100, Math.round(parte / total * 100)) : 0
     }
 }));
 app.set('view engine', 'handlebars');

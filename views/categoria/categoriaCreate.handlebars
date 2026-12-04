@@ -1,8 +1,19 @@
-<h2>Cadastrar categoria</h2>
-<form action="/categoriaCreate" method="post">
-    <div class="form-group">
-        <label for="nome">Nome</label>
-        <input type="text" class="form-control" id="nome" name="nome" required>
+<div class="cabecalho">
+    <div class="cabecalho-textos">
+        <span class="sobretitulo">Categorias</span>
+        <h1>Nova categoria</h1>
     </div>
-    <button type="submit" class="btn btn-primary">Cadastrar</button>
-</form>
+</div>
+
+<div class="cartao cartao-form">
+    <form action="/categoriaCreate" method="post">
+        <div class="form-group">
+            <label for="nome">Nome</label>
+            <input type="text" class="form-control" id="nome" name="nome" placeholder="Ex.: Workshop" required>
+        </div>
+        <div class="botoes-form">
+            <button type="submit" class="btn btn-primary">Cadastrar</button>
+            <a class="btn btn-claro" href="/categoriaList">Cancelar</a>
+        </div>
+    </form>
+</div>

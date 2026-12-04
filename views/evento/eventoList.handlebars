@@ -1,41 +1,46 @@
-<h2>Eventos</h2>
-{{#if podeCriarEvento}}<a class="btn btn-success mb-3" href="/eventoCreate">Novo evento</a>{{/if}}
-<table class="table table-striped">
-    <thead>
-        <tr>
-            <th>Título</th>
-            <th>Data</th>
-            <th>Categoria</th>
-            <th>Local</th>
-            <th>Organizador</th>
-            <th>Vagas</th>
-            <th>Ações</th>
-        </tr>
-    </thead>
-    <tbody>
-        {{#each eventos}}
-        <tr>
-            <td>
-                <strong>{{titulo}}</strong><br>
-                <small class="text-muted">{{descricao}}</small>
-            </td>
-            <td>{{formatarData data}}</td>
-            {{!-- categoria, local e organizador vieram do include (JOIN) feito no controller --}}
-            <td>{{categoria.nome}}</td>
-            <td>{{local.nome}}</td>
-            <td>{{organizador.nome}}</td>
-            <td>{{inscritos}}/{{vagas}}</td>
-            <td class="acoes">
+<div class="cabecalho">
+    <div class="cabecalho-textos">
+        <span class="sobretitulo">Próximos eventos</span>
+        <h1>Eventos</h1>
+        <p>Palestras, minicursos e workshops abertos para inscrição.</p>
+    </div>
+    {{#if podeCriarEvento}}<a class="btn btn-primary" href="/eventoCreate">Novo evento</a>{{/if}}
+</div>
+
+{{!-- Filtro por categoria: os botões são montados pelo script no fim da página,
+      a partir das categorias dos eventos listados (só esconde/mostra cartões) --}}
+<div class="filtros" id="filtros"></div>
+
+<div class="grade-eventos">
+    {{#each eventos}}
+    <article class="evento" data-categoria="{{categoria.nome}}">
+        {{!-- categoria, local e organizador vieram do include (JOIN) feito no controller --}}
+        <div class="evento-data">
+            <div><span class="dia">{{dia data}}</span><span class="mes-hora">{{mesHora data}}</span></div>
+            <span class="categoria">{{categoria.nome}}</span>
+        </div>
+        <div class="evento-corpo">
+            <h2>{{titulo}}</h2>
+            <p class="descricao">{{descricao}}</p>
+            <div class="evento-info">
+                <span>{{local.nome}}</span>
+                <span>{{organizador.nome}}</span>
+            </div>
+            <div>
+                <div class="vagas-texto"><span>{{inscritos}} de {{vagas}} vagas preenchidas</span><span>{{vagasRestantes}} livres</span></div>
+                <div class="barra"><div class="barra-preenchida" style="width: {{porcentagem inscritos vagas}}%"></div></div>
+            </div>
+            <div class="evento-acoes">
                 {{#if ../isParticipante}}
                     {{#if jaInscrito}}
-                    <span class="badge badge-success">Inscrito</span>
+                    <span class="aviso-inscrito">Você está inscrito</span>
                     {{else if vagasRestantes}}
                     <form action="/inscricaoCreate" method="post">
                         <input type="hidden" name="eventoId" value="{{id}}">
-                        <button type="submit" class="btn btn-sm btn-primary">Inscrever-se</button>
+                        <button type="submit" class="btn btn-primary">Inscrever-se</button>
                     </form>
                     {{else}}
-                    <span class="badge badge-secondary">Lotado</span>
+                    <span class="aviso-lotado">Lotado</span>
                     {{/if}}
                 {{/if}}
                 {{#if podeEditar}}
@@ -43,10 +48,36 @@
                 <a class="btn btn-sm btn-outline-danger" href="/eventoDelete/{{id}}"
                     onclick="return confirm('Apagar este evento e todas as suas inscrições?')">Apagar</a>
                 {{/if}}
-            </td>
-        </tr>
-        {{else}}
-        <tr><td colspan="7" class="text-center text-muted">Nenhum evento cadastrado.</td></tr>
-        {{/each}}
-    </tbody>
-</table>
+            </div>
+        </div>
+    </article>
+    {{else}}
+    <div class="vazio">Nenhum evento cadastrado.</div>
+    {{/each}}
+</div>
+
+<script>
+    // Monta os botões de filtro com as categorias que aparecem nos cartões
+    var cartoes = document.querySelectorAll('.evento');
+    var categorias = [];
+    cartoes.forEach(function (c) {
+        if (categorias.indexOf(c.dataset.categoria) === -1) categorias.push(c.dataset.categoria);
+    });
+    var caixa = document.getElementById('filtros');
+    if (categorias.length > 1) {
+        ['Todos'].concat(categorias).forEach(function (nome, i) {
+            var botao = document.createElement('button');
+            botao.type = 'button';
+            botao.className = 'filtro' + (i === 0 ? ' ativo' : '');
+            botao.textContent = nome;
+            botao.onclick = function () {
+                caixa.querySelectorAll('.filtro').forEach(function (b) { b.classList.remove('ativo'); });
+                botao.classList.add('ativo');
+                cartoes.forEach(function (c) {
+                    c.hidden = !(nome === 'Todos' || c.dataset.categoria === nome);
+                });
+            };
+            caixa.appendChild(botao);
+        });
+    }
+</script>

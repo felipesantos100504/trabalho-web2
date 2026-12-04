@@ -1,26 +1,37 @@
-<h2>Locais</h2>
-{{#if isAdmin}}<a class="btn btn-success mb-3" href="/localCreate">Novo local</a>{{/if}}
-<table class="table table-striped">
-    <thead>
-        <tr>
-            <th>Nome</th>
-            <th>Capacidade</th>
-            {{#if isAdmin}}<th>Ações</th>{{/if}}
-        </tr>
-    </thead>
-    <tbody>
-        {{#each locais}}
-        <tr>
-            <td>{{nome}}</td>
-            <td>{{capacidade}}</td>
-            {{#if ../isAdmin}}
-            <td class="acoes">
-                <a class="btn btn-sm btn-outline-primary" href="/localUpdate/{{id}}">Editar</a>
-                <a class="btn btn-sm btn-outline-danger" href="/localDelete/{{id}}"
-                    onclick="return confirm('Confirmar exclusão?')">Apagar</a>
-            </td>
-            {{/if}}
-        </tr>
-        {{/each}}
-    </tbody>
-</table>
+<div class="cabecalho">
+    <div class="cabecalho-textos">
+        <span class="sobretitulo">Cadastros</span>
+        <h1>Locais</h1>
+        <p>Salas e auditórios. A capacidade limita as vagas dos eventos.</p>
+    </div>
+    {{#if isAdmin}}<a class="btn btn-primary" href="/localCreate">Novo local</a>{{/if}}
+</div>
+
+<div class="cartao cartao-tabela">
+    <table class="table tabela">
+        <thead>
+            <tr>
+                <th>Nome</th>
+                <th>Capacidade</th>
+                {{#if isAdmin}}<th class="acoes">Ações</th>{{/if}}
+            </tr>
+        </thead>
+        <tbody>
+            {{#each locais}}
+            <tr>
+                <td><strong>{{nome}}</strong></td>
+                <td>{{capacidade}} pessoas</td>
+                {{#if ../isAdmin}}
+                <td class="acoes">
+                    <a class="btn btn-sm btn-outline-primary" href="/localUpdate/{{id}}">Editar</a>
+                    <a class="btn btn-sm btn-outline-danger" href="/localDelete/{{id}}"
+                        onclick="return confirm('Confirmar exclusão?')">Apagar</a>
+                </td>
+                {{/if}}
+            </tr>
+            {{else}}
+            <tr><td colspan="3" class="tabela-vazia">Nenhum local cadastrado.</td></tr>
+            {{/each}}
+        </tbody>
+    </table>
+</div>
