@@ -6,7 +6,7 @@ const controllerEvento = require('../controllers/controllerEvento');
 const controllerInscricao = require('../controllers/controllerInscricao');
 const {
     ADMIN, ORGANIZADOR, PARTICIPANTE,
-    checkRole, fixarDono, checkEventoOwner, checkInscricaoAccess, filtroInscricoes, impedirAutoExclusao
+    verificarPerfil, fixarDono, verificarDonoEvento, verificarAcessoInscricao, filtroInscricoes, impedirAutoExclusao
 } = require('../middlewares/middlewares');
 
 const route = express.Router();
@@ -15,11 +15,11 @@ module.exports = route;
 // Para criar as tabelas e os dados iniciais, rode: npm run seed
 
 // Atalhos para os grupos de perfis mais usados
-const todos = checkRole(ADMIN, ORGANIZADOR, PARTICIPANTE);
-const soAdmin = checkRole(ADMIN);
+const todos = verificarPerfil(ADMIN, ORGANIZADOR, PARTICIPANTE);
+const soAdmin = verificarPerfil(ADMIN);
 
 // ==================== HOME / LOGIN ====================
-// (o middleware sessionControl, no app.js, já garante que só usuários logados chegam aqui)
+// (o middleware verificarSessao, no app.js, já garante que só usuários logados chegam aqui)
 route.get('/', controllerUsuario.getLogin);
 route.post('/login', controllerUsuario.postLogin);
 route.get('/logout', controllerUsuario.getLogout);
@@ -50,27 +50,27 @@ route.post('/localUpdate', soAdmin, controllerLocal.postUpdate);
 route.get('/localDelete/:id', soAdmin, controllerLocal.getDelete);
 
 // ==================== EVENTO ====================
-// Admin e organizador criam; o organizador só altera/apaga os eventos que ele organiza (checkEventoOwner)
+// Admin e organizador criam; o organizador só altera/apaga os eventos que ele organiza (verificarDonoEvento)
 // e não consegue colocar outra pessoa como organizadora (fixarDono).
-const podeGerirEvento = checkRole(ADMIN, ORGANIZADOR);
+const podeGerirEvento = verificarPerfil(ADMIN, ORGANIZADOR);
 route.get('/eventoCreate', podeGerirEvento, controllerEvento.getCreate);
 route.post('/eventoCreate', podeGerirEvento, fixarDono('organizadorId'), controllerEvento.postCreate);
 route.get('/eventoList', todos, controllerEvento.getList);
-route.get('/eventoUpdate/:id', podeGerirEvento, checkEventoOwner, controllerEvento.getUpdate);
-route.post('/eventoUpdate', podeGerirEvento, checkEventoOwner, fixarDono('organizadorId'), controllerEvento.postUpdate);
-route.get('/eventoDelete/:id', podeGerirEvento, checkEventoOwner, controllerEvento.getDelete);
+route.get('/eventoUpdate/:id', podeGerirEvento, verificarDonoEvento, controllerEvento.getUpdate);
+route.post('/eventoUpdate', podeGerirEvento, verificarDonoEvento, fixarDono('organizadorId'), controllerEvento.postUpdate);
+route.get('/eventoDelete/:id', podeGerirEvento, verificarDonoEvento, controllerEvento.getDelete);
 
 // ==================== INSCRIÇÃO (tabela do N:N) ====================
 // Criar: admin (escolhe o participante) ou o próprio participante (fixarDono).
 // Listar: cada perfil vê só o que pode (filtroInscricoes).
 // Editar status/presença: admin ou organizador do evento.
-// Apagar/cancelar: admin, organizador do evento ou o próprio participante (checkInscricaoAccess).
-route.get('/inscricaoCreate', checkRole(ADMIN, PARTICIPANTE), controllerInscricao.getCreate);
-route.post('/inscricaoCreate', checkRole(ADMIN, PARTICIPANTE), fixarDono('usuarioId'), controllerInscricao.postCreate);
+// Apagar/cancelar: admin, organizador do evento ou o próprio participante (verificarAcessoInscricao).
+route.get('/inscricaoCreate', verificarPerfil(ADMIN, PARTICIPANTE), controllerInscricao.getCreate);
+route.post('/inscricaoCreate', verificarPerfil(ADMIN, PARTICIPANTE), fixarDono('usuarioId'), controllerInscricao.postCreate);
 route.get('/inscricaoList', todos, filtroInscricoes, controllerInscricao.getList);
-route.get('/inscricaoUpdate/:id', checkRole(ADMIN, ORGANIZADOR), checkInscricaoAccess, controllerInscricao.getUpdate);
-route.post('/inscricaoUpdate', checkRole(ADMIN, ORGANIZADOR), checkInscricaoAccess, controllerInscricao.postUpdate);
-route.get('/inscricaoDelete/:id', todos, checkInscricaoAccess, controllerInscricao.getDelete);
+route.get('/inscricaoUpdate/:id', verificarPerfil(ADMIN, ORGANIZADOR), verificarAcessoInscricao, controllerInscricao.getUpdate);
+route.post('/inscricaoUpdate', verificarPerfil(ADMIN, ORGANIZADOR), verificarAcessoInscricao, controllerInscricao.postUpdate);
+route.get('/inscricaoDelete/:id', todos, verificarAcessoInscricao, controllerInscricao.getDelete);
 
 // Qualquer outra rota: 404
 route.use((req, res) => res.status(404).render('erro', { mensagem: 'Página não encontrada.' }));

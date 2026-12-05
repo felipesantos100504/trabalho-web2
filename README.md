@@ -79,7 +79,7 @@ Usuários criados pelo seed (senha `1234` para todos):
 | CRUD de todas as tabelas | 5 controllers em [controllers/](controllers/) e as rotas em [routers/route.js](routers/route.js) |
 | Permissões por middleware | [middlewares/middlewares.js](middlewares/middlewares.js), aplicados rota a rota em [routers/route.js](routers/route.js) |
 | MVC com front-end | models em `models/`, views Handlebars em `views/`, controllers em `controllers/` |
-| **API:** autenticação por token | `POST /api/auth/login` em [controllers/api/authController.js](controllers/api/authController.js) e o middleware [middlewares/authenticateToken.js](middlewares/authenticateToken.js) |
+| **API:** autenticação por token | `POST /api/auth/login` em [controllers/api/authController.js](controllers/api/authController.js) e o middleware [middlewares/autenticarToken.js](middlewares/autenticarToken.js) |
 | **API:** CRUD das mesmas tabelas | [routers/api.js](routers/api.js) e [controllers/api/](controllers/api/) |
 | **API:** documentação | [swagger.json](swagger.json) (OpenAPI 3.0), servido em `/api-docs` |
 | **API:** princípios REST | recursos no plural, verbos HTTP, status codes, JSON, stateless (ver seção da API) |
@@ -94,7 +94,7 @@ controllers/            controllers do site (renderizam views)
 controllers/api/        controllers da API (respondem JSON)
 routers/route.js        rotas do site
 routers/api.js          rotas da API
-middlewares/            sessionControl, authenticateToken e os middlewares de permissão
+middlewares/            verificarSessao, autenticarToken e os middlewares de permissão
 helpers/regras.js       regras de negócio usadas pelo site E pela API (vagas, lotação, inscrição)
 helpers/erros.js        respostas de erro padronizadas (tela de erro no site, JSON na API)
 views/                  telas Handlebars
@@ -138,12 +138,12 @@ Usuario >──< Evento   (tabela intermediária: Inscricao, com status e presen
 
 | Middleware | O que faz |
 |---|---|
-| `logRegister` | Registra no console todas as requisições |
-| `sessionControl` | **Autenticação**: só deixa passar quem está logado e preenche o `res.locals` (login, perfil, flags usadas nas views) |
-| `checkRole(...perfis)` | **Autorização por perfil**: devolve um middleware que só deixa passar os perfis informados; os outros recebem 403 |
+| `registrarLog` | Registra no console todas as requisições |
+| `verificarSessao` | **Autenticação**: só deixa passar quem está logado e preenche o `res.locals` (login, perfil, flags usadas nas views) |
+| `verificarPerfil(...perfis)` | **Autorização por perfil**: devolve um middleware que só deixa passar os perfis informados; os outros recebem 403 |
 | `fixarDono(campo)` | Para quem não é admin, sobrescreve `organizadorId`/`usuarioId` com o usuário logado, para ninguém agir em nome de outra pessoa |
-| `checkEventoOwner` | Organizador só altera os eventos que ele organiza |
-| `checkInscricaoAccess` | Organizador só mexe nas inscrições dos seus eventos; participante só nas próprias |
+| `verificarDonoEvento` | Organizador só altera os eventos que ele organiza |
+| `verificarAcessoInscricao` | Organizador só mexe nas inscrições dos seus eventos; participante só nas próprias |
 | `filtroInscricoes` | Monta o filtro da listagem de inscrições conforme o perfil (o controller só aplica) |
 | `impedirAutoExclusao` | Ninguém apaga o próprio usuário (403) |
 
@@ -159,8 +159,8 @@ As views escondem os botões que o perfil não pode usar (`{{#if isAdmin}}`…),
 ## Fluxo de uma requisição (exemplo: organizador edita um evento)
 
 1. `POST /eventoUpdate` chega ao [app.js](app.js) → `express.urlencoded` preenche o `req.body`
-2. `logRegister` registra a requisição → `sessionControl` confirma que há sessão
-3. Em [routers/route.js](routers/route.js): `checkRole(ADMIN, ORGANIZADOR)` → `checkEventoOwner` (o evento é dele?) → `fixarDono('organizadorId')`
+2. `registrarLog` registra a requisição → `verificarSessao` confirma que há sessão
+3. Em [routers/route.js](routers/route.js): `verificarPerfil(ADMIN, ORGANIZADOR)` → `verificarDonoEvento` (o evento é dele?) → `fixarDono('organizadorId')`
 4. `controllerEvento.postUpdate` valida as vagas e chama o model `db.Evento.update(...)`
 5. O Sequelize gera o `UPDATE` no PostgreSQL → o controller faz `res.redirect('/eventoList')`
 6. `controllerEvento.getList` busca os eventos com `include` (JOIN) e renderiza `views/evento/eventoList.handlebars`
@@ -177,11 +177,11 @@ Base: `http://localhost:8081/api`. A documentação completa (rotas, parâmetros
 2. Nas outras requisições, envie o cabeçalho `Authorization: Bearer <token>`.
 3. No Swagger: faça o login, copie o token, clique em **Authorize** e cole.
 
-O token é assinado com `JWT_SECRET` (do `.env`), vale 1 hora e carrega `{ id, login, tipo }`. O middleware `authenticateToken` confere a assinatura e a validade e coloca esses dados em `req.user`.
+O token é assinado com `JWT_SECRET` (do `.env`), vale 1 hora e carrega `{ id, login, tipo }`. O middleware `autenticarToken` confere a assinatura e a validade e coloca esses dados em `req.user`.
 
 **Autenticação x autorização:**
-- *Autenticação* é saber **quem** é o usuário. No site isso vem da sessão (`sessionControl`) e na API do token (`authenticateToken`).
-- *Autorização* é saber **o que** ele pode fazer. Os **mesmos** middlewares (`checkRole`, `fixarDono`, `checkEventoOwner`, `checkInscricaoAccess`, `filtroInscricoes`, `impedirAutoExclusao`) protegem o site e a API. A função `usuarioLogado(req)` lê o usuário de `req.user` (API) ou de `req.session` (site).
+- *Autenticação* é saber **quem** é o usuário. No site isso vem da sessão (`verificarSessao`) e na API do token (`autenticarToken`).
+- *Autorização* é saber **o que** ele pode fazer. Os **mesmos** middlewares (`verificarPerfil`, `fixarDono`, `verificarDonoEvento`, `verificarAcessoInscricao`, `filtroInscricoes`, `impedirAutoExclusao`) protegem o site e a API. A função `usuarioLogado(req)` lê o usuário de `req.user` (API) ou de `req.session` (site).
 
 ## Rotas
 

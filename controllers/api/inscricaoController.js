@@ -24,7 +24,7 @@ module.exports = {
     // GET /api/inscricoes/:id
     async getInscricaoById(req, res) {
         try {
-            // o middleware checkInscricaoAccess já garantiu que ela existe e que o usuário pode vê-la
+            // o middleware verificarAcessoInscricao já garantiu que ela existe e que o usuário pode vê-la
             res.status(200).json(await db.Inscricao.findByPk(req.params.id, comRelacionamentos));
         } catch (err) {
             responderErro(res, err, 'Erro ao obter a inscrição.');

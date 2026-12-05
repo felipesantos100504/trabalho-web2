@@ -7,7 +7,7 @@ const NOMES_PERFIS = { 1: 'Administrador', 2: 'Organizador', 3: 'Participante' }
 
 // Quem está fazendo a requisição?
 //  - no site, os dados vêm da SESSÃO (gravada no login)
-//  - na API, vêm do TOKEN JWT (o middleware authenticateToken coloca em req.user)
+//  - na API, vêm do TOKEN JWT (o middleware autenticarToken coloca em req.user)
 // Assim os mesmos middlewares de permissão servem para o site e para a API.
 function usuarioLogado(req) {
     if (req.user) return { id: req.user.id, tipo: req.user.tipo };
@@ -23,13 +23,13 @@ module.exports = {
     ADMIN, ORGANIZADOR, PARTICIPANTE, NOMES_PERFIS,
 
     // Registra no console todas as requisições
-    logRegister(req, res, next) {
+    registrarLog(req, res, next) {
         console.log(req.method + ' ' + req.originalUrl + ' ' + new Date().toLocaleString('pt-BR'));
         next();
     },
 
     // AUTENTICAÇÃO DO SITE: só deixa passar quem está logado (exceto a tela e o envio do login)
-    sessionControl(req, res, next) {
+    verificarSessao(req, res, next) {
         if (req.session.usuarioId != undefined) {           // já logou?
             // res.locals = variáveis disponíveis em TODAS as views desta requisição
             res.locals.login = req.session.login;
@@ -47,8 +47,8 @@ module.exports = {
     },
 
     // AUTORIZAÇÃO POR PERFIL: recebe os perfis permitidos e devolve um middleware.
-    // Uso na rota: checkRole(ADMIN, ORGANIZADOR)
-    checkRole(...perfisPermitidos) {
+    // Uso na rota: verificarPerfil(ADMIN, ORGANIZADOR)
+    verificarPerfil(...perfisPermitidos) {
         return (req, res, next) => {
             if (perfisPermitidos.includes(usuarioLogado(req).tipo)) next();
             else negarAcesso(res);
@@ -67,7 +67,7 @@ module.exports = {
     },
 
     // AUTORIZAÇÃO SOBRE UM EVENTO: admin mexe em qualquer evento; organizador só nos que ele organiza.
-    async checkEventoOwner(req, res, next) {
+    async verificarDonoEvento(req, res, next) {
         try {
             const id = req.params.id || req.body.id;  // /eventos/:id (API e site) ou id no formulário (site)
             const evento = await db.Evento.findByPk(id);
@@ -86,7 +86,7 @@ module.exports = {
     //   admin -> qualquer inscrição
     //   organizador -> inscrições dos eventos que ele organiza
     //   participante -> só as próprias inscrições
-    async checkInscricaoAccess(req, res, next) {
+    async verificarAcessoInscricao(req, res, next) {
         try {
             const id = req.params.id || req.body.id;
             const inscricao = await db.Inscricao.findByPk(id, { include: { model: db.Evento, as: 'evento' } });

@@ -5,10 +5,10 @@
 //  - respostas em JSON com o status code adequado (200, 201, 204, 400, 401, 403, 404, 409, 500)
 //  - sem estado no servidor (stateless): cada requisição traz o próprio token
 const express = require('express');
-const authenticateToken = require('../middlewares/authenticateToken');
+const autenticarToken = require('../middlewares/autenticarToken');
 const {
     ADMIN, ORGANIZADOR, PARTICIPANTE,
-    checkRole, fixarDono, checkEventoOwner, checkInscricaoAccess, filtroInscricoes, impedirAutoExclusao
+    verificarPerfil, fixarDono, verificarDonoEvento, verificarAcessoInscricao, filtroInscricoes, impedirAutoExclusao
 } = require('../middlewares/middlewares');  // os MESMOS middlewares de permissão do site
 
 const authController = require('../controllers/api/authController');
@@ -20,15 +20,15 @@ const inscricaoController = require('../controllers/api/inscricaoController');
 
 const router = express.Router();
 
-const todos = checkRole(ADMIN, ORGANIZADOR, PARTICIPANTE);
-const soAdmin = checkRole(ADMIN);
-const podeGerirEvento = checkRole(ADMIN, ORGANIZADOR);
+const todos = verificarPerfil(ADMIN, ORGANIZADOR, PARTICIPANTE);
+const soAdmin = verificarPerfil(ADMIN);
+const podeGerirEvento = verificarPerfil(ADMIN, ORGANIZADOR);
 
 // ==================== AUTENTICAÇÃO (pública) ====================
 router.post('/auth/login', authController.login);
 
 // Daqui para baixo, TODAS as rotas exigem token
-router.use(authenticateToken);
+router.use(autenticarToken);
 router.get('/auth/me', authController.me);
 
 // ==================== USUÁRIOS (só administrador) ====================
@@ -58,16 +58,16 @@ router.delete('/locais/:id', soAdmin, localController.deleteLocal);
 router.get('/eventos', todos, eventoController.getEventos);
 router.post('/eventos', podeGerirEvento, fixarDono('organizadorId'), eventoController.postEvento);
 router.get('/eventos/:id', todos, eventoController.getEventoById);
-router.get('/eventos/:id/inscricoes', podeGerirEvento, checkEventoOwner, eventoController.getInscricoesDoEvento);
-router.put('/eventos/:id', podeGerirEvento, checkEventoOwner, fixarDono('organizadorId'), eventoController.putEvento);
-router.delete('/eventos/:id', podeGerirEvento, checkEventoOwner, eventoController.deleteEvento);
+router.get('/eventos/:id/inscricoes', podeGerirEvento, verificarDonoEvento, eventoController.getInscricoesDoEvento);
+router.put('/eventos/:id', podeGerirEvento, verificarDonoEvento, fixarDono('organizadorId'), eventoController.putEvento);
+router.delete('/eventos/:id', podeGerirEvento, verificarDonoEvento, eventoController.deleteEvento);
 
 // ==================== INSCRIÇÕES (tabela do N:N) ====================
 router.get('/inscricoes', todos, filtroInscricoes, inscricaoController.getInscricoes);
-router.post('/inscricoes', checkRole(ADMIN, PARTICIPANTE), fixarDono('usuarioId'), inscricaoController.postInscricao);
-router.get('/inscricoes/:id', todos, checkInscricaoAccess, inscricaoController.getInscricaoById);
-router.put('/inscricoes/:id', checkRole(ADMIN, ORGANIZADOR), checkInscricaoAccess, inscricaoController.putInscricao);
-router.delete('/inscricoes/:id', todos, checkInscricaoAccess, inscricaoController.deleteInscricao);
+router.post('/inscricoes', verificarPerfil(ADMIN, PARTICIPANTE), fixarDono('usuarioId'), inscricaoController.postInscricao);
+router.get('/inscricoes/:id', todos, verificarAcessoInscricao, inscricaoController.getInscricaoById);
+router.put('/inscricoes/:id', verificarPerfil(ADMIN, ORGANIZADOR), verificarAcessoInscricao, inscricaoController.putInscricao);
+router.delete('/inscricoes/:id', todos, verificarAcessoInscricao, inscricaoController.deleteInscricao);
 
 // Rota da API que não existe: 404 em JSON
 router.use((req, res) => res.status(404).json({ error: 'Rota não encontrada.' }));

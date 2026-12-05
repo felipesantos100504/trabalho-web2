@@ -52,15 +52,15 @@ app.set('view engine', 'handlebars');
 app.use(express.json());                          // corpo em JSON
 app.use(express.urlencoded({ extended: true }));  // corpo de formulários HTML
 
-app.use(middlewares.logRegister);  // registra todas as requisições (site e API)
+app.use(middlewares.registrarLog);  // registra todas as requisições (site e API)
 
 // ===== API REST (Entrega 2) =====
-// Fica ANTES do sessionControl: a API não usa sessão, ela se autentica pelo token JWT.
+// Fica ANTES do verificarSessao: a API não usa sessão, ela se autentica pelo token JWT.
 app.use('/api-docs', swaggerUI.serve, swaggerUI.setup(swaggerDocument));  // documentação interativa
 app.use('/api', apiRoutes);
 
 // ===== Site MVC (Entrega 1) =====
-app.use(middlewares.sessionControl);  // daqui para baixo, só com sessão (login)
+app.use(middlewares.verificarSessao);  // daqui para baixo, só com sessão (login)
 app.use(routes);
 
 // Tratador de erros final (ex.: JSON mal formado no corpo da requisição)

@@ -35,7 +35,7 @@ module.exports = {
     async getInscricoesDoEvento(req, res) {
         try {
             const inscricoes = await db.Inscricao.findAll({
-                where: { eventoId: req.params.id },  // o middleware checkEventoOwner já garantiu que o evento existe
+                where: { eventoId: req.params.id },  // o middleware verificarDonoEvento já garantiu que o evento existe
                 include: { model: db.Usuario, as: 'usuario', attributes: ['id', 'nome'] },
                 order: [['id', 'ASC']]
             });

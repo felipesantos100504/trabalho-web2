@@ -18,7 +18,7 @@ module.exports = {
                 req.session.usuarioId = usuario.id;  // GRAVA na sessão (persiste entre requisições)
                 req.session.login = usuario.login;
                 req.session.tipo = usuario.tipo;
-                res.redirect('/home');               // o sessionControl preenche o res.locals na próxima requisição
+                res.redirect('/home');               // o verificarSessao preenche o res.locals na próxima requisição
             } else {
                 res.render('usuario/login', { layout: 'noMenu.handlebars', erro: 'Login ou senha inválidos.' });
             }
