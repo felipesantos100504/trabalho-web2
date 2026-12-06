@@ -1,17 +1,17 @@
-const db = require('../config/db_sequelize');
-const { responderErro } = require('../helpers/erros');
-const { PARTICIPANTE } = require('../middlewares/middlewares');
+const db = require('../config/db_sequelize');                      // acesso aos models
+const { responderErro } = require('../helpers/erros');             // trata erros do banco
+const { PARTICIPANTE } = require('../middlewares/middlewares');    // 3
 const { eventoLotado, inscrever } = require('../helpers/regras');  // regras de negócio compartilhadas com a API
 
 module.exports = {
     async getCreate(req, res) {
         try {
-            const eventos = await db.Evento.findAll({ order: [['data', 'ASC']] });
+            const eventos = await db.Evento.findAll({ order: [['data', 'ASC']] });  // eventos para o <select>
             const participantes = await db.Usuario.findAll({
-                where: { tipo: PARTICIPANTE }, attributes: ['id', 'nome'], order: [['nome', 'ASC']]
+                where: { tipo: PARTICIPANTE }, attributes: ['id', 'nome'], order: [['nome', 'ASC']]  // só participantes (para o admin escolher)
             });
             res.render('inscricao/inscricaoCreate', {
-                eventos: eventos.map(e => e.toJSON()),
+                eventos: eventos.map(e => e.toJSON()),  // toJSON: objeto simples para a view
                 participantes: participantes.map(p => p.toJSON())
             });
         } catch (err) {
@@ -22,8 +22,8 @@ module.exports = {
         try {
             // usuarioId já foi fixado pelo middleware fixarDono quando quem se inscreve é participante
             const resultado = await inscrever(req.body.usuarioId, req.body.eventoId);  // vagas, duplicidade, perfil...
-            if (resultado.erro) return res.status(resultado.status).render('erro', { mensagem: resultado.erro });
-            res.redirect('/inscricaoList');
+            if (resultado.erro) return res.status(resultado.status).render('erro', { mensagem: resultado.erro });  // alguma regra falhou
+            res.redirect('/inscricaoList');  // deu certo
         } catch (err) {
             responderErro(res, err, 'Erro ao realizar a inscrição.');
         }
@@ -31,12 +31,12 @@ module.exports = {
     async getList(req, res) {
         try {
             const inscricoes = await db.Inscricao.findAll({
-                where: req.filtroInscricoes,  // filtro montado pelo middleware filtroInscricoes, conforme o perfil
-                include: [
-                    { model: db.Usuario, as: 'usuario', attributes: ['id', 'nome'] },
-                    { model: db.Evento, as: 'evento' }
+                where: req.filtroInscricoes,            // filtro montado pelo middleware filtroInscricoes, conforme o perfil
+                include: [                              // JOIN
+                    { model: db.Usuario, as: 'usuario', attributes: ['id', 'nome'] },  // quem se inscreveu
+                    { model: db.Evento, as: 'evento' }  // em qual evento
                 ],
-                order: [[{ model: db.Evento, as: 'evento' }, 'data', 'ASC']]
+                order: [[{ model: db.Evento, as: 'evento' }, 'data', 'ASC']]  // ordena pela data do evento
             });
             res.render('inscricao/inscricaoList', { inscricoes: inscricoes.map(i => i.toJSON()) });
         } catch (err) {
@@ -45,8 +45,8 @@ module.exports = {
     },
     async getUpdate(req, res) {
         try {
-            const inscricao = await db.Inscricao.findByPk(req.params.id, {
-                include: [
+            const inscricao = await db.Inscricao.findByPk(req.params.id, {  // busca pelo id da URL
+                include: [  // JOIN
                     { model: db.Usuario, as: 'usuario', attributes: ['id', 'nome'] },
                     { model: db.Evento, as: 'evento' }
                 ]
@@ -58,14 +58,14 @@ module.exports = {
     },
     async postUpdate(req, res) {
         try {
-            const inscricao = await db.Inscricao.findByPk(req.body.id, { include: { model: db.Evento, as: 'evento' } });
-            const novoStatus = req.body.status;
+            const inscricao = await db.Inscricao.findByPk(req.body.id, { include: { model: db.Evento, as: 'evento' } });  // inscrição + evento
+            const novoStatus = req.body.status;  // 'confirmada' ou 'cancelada'
 
             // Reativar uma inscrição cancelada ocupa uma vaga de novo
             if (inscricao.status === 'cancelada' && novoStatus === 'confirmada' && await eventoLotado(inscricao.evento))
-                return res.status(400).render('erro', { mensagem: 'Não há mais vagas neste evento para reativar a inscrição.' });
+                return res.status(400).render('erro', { mensagem: 'Não há mais vagas neste evento para reativar a inscrição.' });  // lotado: 400
 
-            await inscricao.update({
+            await inscricao.update({  // UPDATE só desta inscrição
                 status: novoStatus,
                 presenca: req.body.presenca === 'on'  // checkbox: só vem no formulário quando está marcado
             });
@@ -76,7 +76,7 @@ module.exports = {
     },
     async getDelete(req, res) {
         try {
-            await db.Inscricao.destroy({ where: { id: req.params.id } });
+            await db.Inscricao.destroy({ where: { id: req.params.id } });  // DELETE ... WHERE id
             res.redirect('/inscricaoList');
         } catch (err) {
             responderErro(res, err, 'Erro ao apagar a inscrição.');
