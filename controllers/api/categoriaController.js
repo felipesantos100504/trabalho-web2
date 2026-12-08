@@ -1,11 +1,11 @@
-const db = require('../../config/db_sequelize');           // acesso aos models
-const { responderErro } = require('../../helpers/erros');  // trata erros do banco
+const db = require('../../config/db_sequelize');
+const { responderErro } = require('../../helpers/erros');
 
 module.exports = {
     // GET /api/categorias
     async getCategorias(req, res) {
         try {
-            res.status(200).json(await db.Categoria.findAll({ order: [['id', 'ASC']] }));  // 200 + lista em JSON
+            res.status(200).json(await db.Categoria.findAll({ order: [['id', 'ASC']] }));
         } catch (err) {
             responderErro(res, err, 'Erro ao listar as categorias.');
         }
@@ -13,19 +13,19 @@ module.exports = {
     // GET /api/categorias/:id
     async getCategoriaById(req, res) {
         try {
-            const categoria = await db.Categoria.findByPk(req.params.id);  // busca pelo id da URL
-            if (!categoria) return res.status(404).json({ error: 'Categoria não encontrada.' });  // não existe: 404
+            const categoria = await db.Categoria.findByPk(req.params.id);
+            if (!categoria) return res.status(404).json({ error: 'Categoria não encontrada.' });
             res.status(200).json(categoria);
         } catch (err) {
             responderErro(res, err, 'Erro ao obter a categoria.');
         }
     },
-    // GET /api/categorias/:id/eventos  (navega pelo relacionamento 1:N)
+    // GET /api/categorias/:id/eventos
     async getEventosDaCategoria(req, res) {
         try {
-            const categoria = await db.Categoria.findByPk(req.params.id);  // a categoria existe?
+            const categoria = await db.Categoria.findByPk(req.params.id);
             if (!categoria) return res.status(404).json({ error: 'Categoria não encontrada.' });
-            res.status(200).json(await db.Evento.findAll({ where: { categoriaId: categoria.id }, order: [['data', 'ASC']] }));  // eventos com essa FK
+            res.status(200).json(await db.Evento.findAll({ where: { categoriaId: categoria.id }, order: [['data', 'ASC']] }));
         } catch (err) {
             responderErro(res, err, 'Erro ao listar os eventos da categoria.');
         }
@@ -33,8 +33,8 @@ module.exports = {
     // POST /api/categorias
     async postCategoria(req, res) {
         try {
-            const categoria = await db.Categoria.create({ nome: req.body.nome });  // INSERT
-            res.status(201).location(`/api/categorias/${categoria.id}`).json(categoria);  // 201 Created + onde ficou (Location)
+            const categoria = await db.Categoria.create({ nome: req.body.nome });
+            res.status(201).location(`/api/categorias/${categoria.id}`).json(categoria);
         } catch (err) {
             responderErro(res, err, 'Erro ao criar a categoria.');
         }
@@ -42,9 +42,9 @@ module.exports = {
     // PUT /api/categorias/:id
     async putCategoria(req, res) {
         try {
-            const categoria = await db.Categoria.findByPk(req.params.id);  // busca pelo id da URL
+            const categoria = await db.Categoria.findByPk(req.params.id);
             if (!categoria) return res.status(404).json({ error: 'Categoria não encontrada.' });
-            res.status(200).json(await categoria.update({ nome: req.body.nome }));  // UPDATE e devolve atualizada
+            res.status(200).json(await categoria.update({ nome: req.body.nome }));
         } catch (err) {
             responderErro(res, err, 'Erro ao atualizar a categoria.');
         }
@@ -52,9 +52,9 @@ module.exports = {
     // DELETE /api/categorias/:id
     async deleteCategoria(req, res) {
         try {
-            const apagados = await db.Categoria.destroy({ where: { id: req.params.id } });  // 409 se houver eventos nela
-            if (!apagados) return res.status(404).json({ error: 'Categoria não encontrada.' });  // 0 apagados = não existia
-            res.status(204).send();  // 204 = deu certo, sem conteúdo
+            const apagados = await db.Categoria.destroy({ where: { id: req.params.id } });
+            if (!apagados) return res.status(404).json({ error: 'Categoria não encontrada.' });
+            res.status(204).send();
         } catch (err) {
             responderErro(res, err, 'Erro ao apagar a categoria.');
         }

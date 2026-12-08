@@ -1,19 +1,19 @@
-const db = require('../config/db_sequelize');                          // acesso aos models
-const { Op } = require('sequelize');                                   // operadores do where (Op.in = IN do SQL)
-const { responderErro } = require('../helpers/erros');                 // trata erros do banco
-const { ADMIN, ORGANIZADOR } = require('../middlewares/middlewares');  // 1 e 2
-const { validarVagas } = require('../helpers/regras');                 // regra de negócio compartilhada com a API
+const db = require('../config/db_sequelize');
+const { Op } = require('sequelize');
+const { responderErro } = require('../helpers/erros');
+const { ADMIN, ORGANIZADOR } = require('../middlewares/middlewares');
+const { validarVagas } = require('../helpers/regras');
 
-// Carrega as listas usadas nos <select> das telas de cadastro e edição
+// Listas usadas nos <select> do formulário
 async function dadosDoFormulario() {
-    const categorias = await db.Categoria.findAll({ order: [['nome', 'ASC']] });  // todas as categorias
-    const locais = await db.Local.findAll({ order: [['nome', 'ASC']] });  // todos os locais
+    const categorias = await db.Categoria.findAll({ order: [['nome', 'ASC']] });
+    const locais = await db.Local.findAll({ order: [['nome', 'ASC']] });
     const organizadores = await db.Usuario.findAll({
-        where: { tipo: { [Op.in]: [ADMIN, ORGANIZADOR] } },   // só admin e organizador podem organizar eventos
-        attributes: ['id', 'nome'], order: [['nome', 'ASC']]  // só id e nome (sem senha)
+        where: { tipo: { [Op.in]: [ADMIN, ORGANIZADOR] } },
+        attributes: ['id', 'nome'], order: [['nome', 'ASC']]
     });
     return {
-        categorias: categorias.map(c => c.toJSON()),  // toJSON: objeto simples para a view
+        categorias: categorias.map(c => c.toJSON()),
         locais: locais.map(l => l.toJSON()),
         organizadores: organizadores.map(o => o.toJSON())
     };
@@ -22,20 +22,19 @@ async function dadosDoFormulario() {
 module.exports = {
     async getCreate(req, res) {
         try {
-            res.render('evento/eventoCreate', await dadosDoFormulario());  // formulário com os <select> preenchidos
+            res.render('evento/eventoCreate', await dadosDoFormulario());
         } catch (err) {
             responderErro(res, err, 'Erro ao carregar o formulário.');
         }
     },
     async postCreate(req, res) {
         try {
-            // organizadorId já foi fixado pelo middleware fixarDono quando quem cria é organizador
-            const { titulo, descricao, data, vagas, categoriaId, localId, organizadorId } = req.body;  // dados do formulário
-            const erroVagas = await validarVagas(localId, vagas);  // vagas cabem no local?
-            if (erroVagas) return res.status(400).render('erro', { mensagem: erroVagas });  // não cabem: 400
+            const { titulo, descricao, data, vagas, categoriaId, localId, organizadorId } = req.body;
+            const erroVagas = await validarVagas(localId, vagas);
+            if (erroVagas) return res.status(400).render('erro', { mensagem: erroVagas });
 
-            await db.Evento.create({ titulo, descricao, data, vagas, categoriaId, localId, organizadorId });  // INSERT no banco
-            res.redirect('/eventoList');  // volta para a lista
+            await db.Evento.create({ titulo, descricao, data, vagas, categoriaId, localId, organizadorId });
+            res.redirect('/eventoList');
         } catch (err) {
             responderErro(res, err, 'Erro ao cadastrar o evento.');
         }
@@ -43,25 +42,24 @@ module.exports = {
     async getList(req, res) {
         try {
             const eventos = await db.Evento.findAll({
-                include: [                                     // include = JOIN com as tabelas relacionadas
-                    { model: db.Categoria, as: 'categoria' },  // traz a categoria do evento
-                    { model: db.Local, as: 'local' },          // traz o local
-                    { model: db.Usuario, as: 'organizador', attributes: ['id', 'nome'] },  // traz o organizador (só id e nome)
-                    { model: db.Inscricao, as: 'inscricoes', attributes: ['usuarioId', 'status'] }  // traz as inscrições (para contar vagas)
+                include: [
+                    { model: db.Categoria, as: 'categoria' },
+                    { model: db.Local, as: 'local' },
+                    { model: db.Usuario, as: 'organizador', attributes: ['id', 'nome'] },
+                    { model: db.Inscricao, as: 'inscricoes', attributes: ['usuarioId', 'status'] }
                 ],
-                order: [['data', 'ASC']]  // do mais próximo para o mais distante
+                order: [['data', 'ASC']]
             });
 
-            const usuarioId = req.session.usuarioId;  // quem está logado
+            const usuarioId = req.session.usuarioId;
             res.render('evento/eventoList', {
-                eventos: eventos.map(e => {                 // monta cada evento para a view
-                    const evento = e.toJSON();              // objeto simples
-                    const confirmadas = evento.inscricoes.filter(i => i.status === 'confirmada');  // ignora as canceladas
-                    evento.inscritos = confirmadas.length;  // quantos inscritos
-                    evento.vagasRestantes = evento.vagas - confirmadas.length;  // quantas vagas sobram
-                    evento.jaInscrito = confirmadas.some(i => i.usuarioId == usuarioId);  // eu já estou inscrito?
-                    // Apenas controla quais botões aparecem; a proteção de verdade está nos middlewares das rotas
-                    evento.podeEditar = req.session.tipo == ADMIN || evento.organizadorId == usuarioId;  // mostra Editar/Apagar
+                eventos: eventos.map(e => {
+                    const evento = e.toJSON();
+                    const confirmadas = evento.inscricoes.filter(i => i.status === 'confirmada');
+                    evento.inscritos = confirmadas.length;
+                    evento.vagasRestantes = evento.vagas - confirmadas.length;
+                    evento.jaInscrito = confirmadas.some(i => i.usuarioId == usuarioId);
+                    evento.podeEditar = req.session.tipo == ADMIN || evento.organizadorId == usuarioId;
                     return evento;
                 })
             });
@@ -71,20 +69,20 @@ module.exports = {
     },
     async getUpdate(req, res) {
         try {
-            const evento = await db.Evento.findByPk(req.params.id);  // busca pelo id da URL
-            if (!evento) return res.status(404).render('erro', { mensagem: 'Evento não encontrado.' });  // não existe: 404
-            res.render('evento/eventoUpdate', { evento: evento.toJSON(), ...(await dadosDoFormulario()) });  // formulário preenchido + listas dos <select>
+            const evento = await db.Evento.findByPk(req.params.id);
+            if (!evento) return res.status(404).render('erro', { mensagem: 'Evento não encontrado.' });
+            res.render('evento/eventoUpdate', { evento: evento.toJSON(), ...(await dadosDoFormulario()) });
         } catch (err) {
             responderErro(res, err, 'Erro ao carregar o evento.');
         }
     },
     async postUpdate(req, res) {
         try {
-            const { id, titulo, descricao, data, vagas, categoriaId, localId, organizadorId } = req.body;  // id vem do campo hidden
-            const erroVagas = await validarVagas(localId, vagas);  // vagas cabem no local?
-            if (erroVagas) return res.status(400).render('erro', { mensagem: erroVagas });  // não cabem: 400
+            const { id, titulo, descricao, data, vagas, categoriaId, localId, organizadorId } = req.body;
+            const erroVagas = await validarVagas(localId, vagas);
+            if (erroVagas) return res.status(400).render('erro', { mensagem: erroVagas });
 
-            await db.Evento.update({ titulo, descricao, data, vagas, categoriaId, localId, organizadorId }, { where: { id } });  // UPDATE ... WHERE id
+            await db.Evento.update({ titulo, descricao, data, vagas, categoriaId, localId, organizadorId }, { where: { id } });
             res.redirect('/eventoList');
         } catch (err) {
             responderErro(res, err, 'Erro ao editar o evento.');
@@ -92,7 +90,7 @@ module.exports = {
     },
     async getDelete(req, res) {
         try {
-            await db.Evento.destroy({ where: { id: req.params.id } });  // as inscrições caem junto (CASCADE)
+            await db.Evento.destroy({ where: { id: req.params.id } });
             res.redirect('/eventoList');
         } catch (err) {
             responderErro(res, err, 'Erro ao apagar o evento.');

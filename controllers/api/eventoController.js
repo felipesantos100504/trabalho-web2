@@ -1,13 +1,12 @@
-const db = require('../../config/db_sequelize');           // acesso aos models
-const { responderErro } = require('../../helpers/erros');  // trata erros do banco
-const { validarVagas } = require('../../helpers/regras');  // mesma regra do site
+const db = require('../../config/db_sequelize');
+const { responderErro } = require('../../helpers/erros');
+const { validarVagas } = require('../../helpers/regras');
 
-// include = JOIN com as tabelas relacionadas (o mesmo usado no site)
 const comRelacionamentos = {
     include: [
-        { model: db.Categoria, as: 'categoria' },  // traz a categoria
-        { model: db.Local, as: 'local' },          // traz o local
-        { model: db.Usuario, as: 'organizador', attributes: ['id', 'nome'] }  // traz o organizador (sem senha)
+        { model: db.Categoria, as: 'categoria' },
+        { model: db.Local, as: 'local' },
+        { model: db.Usuario, as: 'organizador', attributes: ['id', 'nome'] }
     ]
 };
 
@@ -15,7 +14,7 @@ module.exports = {
     // GET /api/eventos
     async getEventos(req, res) {
         try {
-            res.status(200).json(await db.Evento.findAll({ ...comRelacionamentos, order: [['data', 'ASC']] }));  // ... copia o include
+            res.status(200).json(await db.Evento.findAll({ ...comRelacionamentos, order: [['data', 'ASC']] }));
         } catch (err) {
             responderErro(res, err, 'Erro ao listar os eventos.');
         }
@@ -23,20 +22,20 @@ module.exports = {
     // GET /api/eventos/:id
     async getEventoById(req, res) {
         try {
-            const evento = await db.Evento.findByPk(req.params.id, comRelacionamentos);  // busca com os JOINs
-            if (!evento) return res.status(404).json({ error: 'Evento não encontrado.' });  // não existe: 404
-            const inscritos = await db.Inscricao.count({ where: { eventoId: evento.id, status: 'confirmada' } });  // conta os confirmados
-            res.status(200).json({ ...evento.toJSON(), inscritos, vagasRestantes: evento.vagas - inscritos });  // evento + contagem
+            const evento = await db.Evento.findByPk(req.params.id, comRelacionamentos);
+            if (!evento) return res.status(404).json({ error: 'Evento não encontrado.' });
+            const inscritos = await db.Inscricao.count({ where: { eventoId: evento.id, status: 'confirmada' } });
+            res.status(200).json({ ...evento.toJSON(), inscritos, vagasRestantes: evento.vagas - inscritos });
         } catch (err) {
             responderErro(res, err, 'Erro ao obter o evento.');
         }
     },
-    // GET /api/eventos/:id/inscricoes  (participantes do evento, pelo relacionamento N:N)
+    // GET /api/eventos/:id/inscricoes
     async getInscricoesDoEvento(req, res) {
         try {
             const inscricoes = await db.Inscricao.findAll({
-                where: { eventoId: req.params.id },  // o middleware verificarDonoEvento já garantiu que o evento existe
-                include: { model: db.Usuario, as: 'usuario', attributes: ['id', 'nome'] },  // quem se inscreveu
+                where: { eventoId: req.params.id },
+                include: { model: db.Usuario, as: 'usuario', attributes: ['id', 'nome'] },
                 order: [['id', 'ASC']]
             });
             res.status(200).json(inscricoes);
@@ -47,29 +46,27 @@ module.exports = {
     // POST /api/eventos
     async postEvento(req, res) {
         try {
-            // organizadorId já foi fixado pelo middleware fixarDono quando quem cria é organizador
-            const { titulo, descricao, data, vagas, categoriaId, localId, organizadorId } = req.body;  // corpo JSON
-            const erroVagas = await validarVagas(localId, vagas);  // vagas cabem no local?
-            if (erroVagas) return res.status(400).json({ error: erroVagas });  // não cabem: 400
+            const { titulo, descricao, data, vagas, categoriaId, localId, organizadorId } = req.body;
+            const erroVagas = await validarVagas(localId, vagas);
+            if (erroVagas) return res.status(400).json({ error: erroVagas });
 
-            const evento = await db.Evento.create({ titulo, descricao, data, vagas, categoriaId, localId, organizadorId });  // INSERT
-            res.status(201).location(`/api/eventos/${evento.id}`).json(evento);  // 201 Created + Location
+            const evento = await db.Evento.create({ titulo, descricao, data, vagas, categoriaId, localId, organizadorId });
+            res.status(201).location(`/api/eventos/${evento.id}`).json(evento);
         } catch (err) {
             responderErro(res, err, 'Erro ao criar o evento.');
         }
     },
-    // PUT /api/eventos/:id  (campos não enviados continuam como estão)
+    // PUT /api/eventos/:id
     async putEvento(req, res) {
         try {
-            const evento = await db.Evento.findByPk(req.params.id);  // o verificarDonoEvento já garantiu que existe
+            const evento = await db.Evento.findByPk(req.params.id);
             const { titulo, descricao, data, vagas, categoriaId, localId, organizadorId } = req.body;
 
-            // A regra de vagas usa o valor novo, se veio, ou o atual
-            const erroVagas = await validarVagas(localId ?? evento.localId, vagas ?? evento.vagas);  // ?? = se não veio, usa o atual
+            const erroVagas = await validarVagas(localId ?? evento.localId, vagas ?? evento.vagas);
             if (erroVagas) return res.status(400).json({ error: erroVagas });
 
-            await evento.update({ titulo, descricao, data, vagas, categoriaId, localId, organizadorId });  // undefined é ignorado
-            res.status(200).json(await db.Evento.findByPk(evento.id, comRelacionamentos));  // devolve atualizado, com os JOINs
+            await evento.update({ titulo, descricao, data, vagas, categoriaId, localId, organizadorId });
+            res.status(200).json(await db.Evento.findByPk(evento.id, comRelacionamentos));
         } catch (err) {
             responderErro(res, err, 'Erro ao atualizar o evento.');
         }
@@ -77,8 +74,8 @@ module.exports = {
     // DELETE /api/eventos/:id
     async deleteEvento(req, res) {
         try {
-            await db.Evento.destroy({ where: { id: req.params.id } });  // as inscrições caem junto (CASCADE)
-            res.status(204).send();                                     // 204 = deu certo, sem conteúdo
+            await db.Evento.destroy({ where: { id: req.params.id } });
+            res.status(204).send();
         } catch (err) {
             responderErro(res, err, 'Erro ao apagar o evento.');
         }

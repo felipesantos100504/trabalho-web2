@@ -1,18 +1,18 @@
-module.exports = (sequelize, Sequelize) => {   // recebe a conexão e a biblioteca (vem do db_sequelize.js)
-    const Local = sequelize.define('local', {  // define a tabela "locais"
+module.exports = (sequelize, Sequelize) => {
+    const Local = sequelize.define('local', {
         id: {
-            type: Sequelize.INTEGER,                                 // número inteiro
-            autoIncrement: true, allowNull: false, primaryKey: true  // chave primária, gerada pelo banco
+            type: Sequelize.INTEGER,
+            autoIncrement: true, allowNull: false, primaryKey: true
         },
         nome: {
-            type: Sequelize.STRING, allowNull: false  // texto obrigatório
+            type: Sequelize.STRING, allowNull: false
         },
         capacidade: {
-            type: Sequelize.INTEGER, allowNull: false,  // quantas pessoas cabem
-            validate: { min: 1 }                        // pelo menos 1
+            type: Sequelize.INTEGER, allowNull: false,
+            validate: { min: 1 }
         }
     }, {
-        tableName: 'locais'  // sem isso o Sequelize pluralizaria como "locals"
+        tableName: 'locais'
     });
-    return Local;  // devolve o model pronto
+    return Local;
 }

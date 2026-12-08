@@ -1,12 +1,12 @@
-module.exports = (sequelize, Sequelize) => {           // recebe a conexão e a biblioteca (vem do db_sequelize.js)
-    const Categoria = sequelize.define('categoria', {  // define a tabela "categoria"
+module.exports = (sequelize, Sequelize) => {
+    const Categoria = sequelize.define('categoria', {
         id: {
-            type: Sequelize.INTEGER,                                 // número inteiro
-            autoIncrement: true, allowNull: false, primaryKey: true  // chave primária, gerada pelo banco
+            type: Sequelize.INTEGER,
+            autoIncrement: true, allowNull: false, primaryKey: true
         },
         nome: {
-            type: Sequelize.STRING, allowNull: false  // texto obrigatório
+            type: Sequelize.STRING, allowNull: false
         }
     });
-    return Categoria;  // devolve o model pronto
+    return Categoria;
 }

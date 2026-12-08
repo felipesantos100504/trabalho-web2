@@ -1,32 +1,32 @@
-module.exports = (sequelize, Sequelize) => {     // recebe a conexão e a biblioteca (vem do db_sequelize.js)
-    const Evento = sequelize.define('evento', {  // define a tabela "eventos"
+module.exports = (sequelize, Sequelize) => {
+    const Evento = sequelize.define('evento', {
         id: {
-            type: Sequelize.INTEGER,                                 // número inteiro
-            autoIncrement: true, allowNull: false, primaryKey: true  // chave primária, gerada pelo banco
+            type: Sequelize.INTEGER,
+            autoIncrement: true, allowNull: false, primaryKey: true
         },
         titulo: {
-            type: Sequelize.STRING, allowNull: false  // texto curto obrigatório
+            type: Sequelize.STRING, allowNull: false
         },
         descricao: {
-            type: Sequelize.TEXT, allowNull: false  // texto longo obrigatório
+            type: Sequelize.TEXT, allowNull: false
         },
         data: {
-            type: Sequelize.DATE, allowNull: false  // data e hora do evento
+            type: Sequelize.DATE, allowNull: false
         },
         vagas: {
             type: Sequelize.INTEGER, allowNull: false,
-            validate: { min: 1 }  // pelo menos 1 vaga
+            validate: { min: 1 }
         },
-        // Chaves estrangeiras (definimos o nome delas, em vez de deixar o Sequelize escolher)
+        // Chaves estrangeiras
         categoriaId: {
-            type: Sequelize.INTEGER, allowNull: false  // FK -> categoria (1:N)
+            type: Sequelize.INTEGER, allowNull: false
         },
         localId: {
-            type: Sequelize.INTEGER, allowNull: false  // FK -> locais (1:N)
+            type: Sequelize.INTEGER, allowNull: false
         },
         organizadorId: {
-            type: Sequelize.INTEGER, allowNull: false  // FK -> usuarios, quem organiza (1:N)
+            type: Sequelize.INTEGER, allowNull: false
         }
     });
-    return Evento;  // devolve o model pronto
+    return Evento;
 }

@@ -1,123 +1,111 @@
-const db = require('../config/db_sequelize');        // acesso aos models (para buscar evento/inscrição)
-const { enviarErro } = require('../helpers/erros');  // responde erro em JSON (API) ou tela (site)
+const db = require('../config/db_sequelize');
+const { enviarErro } = require('../helpers/erros');
 
-// Perfis do sistema (campo "tipo" do usuário)
-const ADMIN = 1, ORGANIZADOR = 2, PARTICIPANTE = 3;  // nomes no lugar dos números
-const NOMES_PERFIS = { 1: 'Administrador', 2: 'Organizador', 3: 'Participante' };  // para mostrar na tela
+// Perfis do sistema
+const ADMIN = 1, ORGANIZADOR = 2, PARTICIPANTE = 3;
+const NOMES_PERFIS = { 1: 'Administrador', 2: 'Organizador', 3: 'Participante' };
 
-// Quem está fazendo a requisição?
-//  - no site, os dados vêm da SESSÃO (gravada no login)
-//  - na API, vêm do TOKEN JWT (o middleware autenticarToken coloca em req.user)
-// Assim os mesmos middlewares de permissão servem para o site e para a API.
+// Retorna o usuário logado (sessão no site, token na API)
 function usuarioLogado(req) {
-    if (req.user) return { id: req.user.id, tipo: req.user.tipo };  // API: veio do token
-    return { id: req.session.usuarioId, tipo: req.session.tipo };   // site: veio da sessão
+    if (req.user) return { id: req.user.id, tipo: req.user.tipo };
+    return { id: req.session.usuarioId, tipo: req.session.tipo };
 }
 
-// Responde 403 (autenticado, mas sem permissão)
+// Responde 403 (sem permissão)
 function negarAcesso(res, mensagem) {
-    return enviarErro(res, 403, mensagem || 'Acesso negado: seu perfil não tem permissão para esta ação.');  // usa a mensagem padrão se não vier uma
+    return enviarErro(res, 403, mensagem || 'Acesso negado: seu perfil não tem permissão para esta ação.');
 }
 
 module.exports = {
-    ADMIN, ORGANIZADOR, PARTICIPANTE, NOMES_PERFIS,  // exporta as constantes para as rotas
+    ADMIN, ORGANIZADOR, PARTICIPANTE, NOMES_PERFIS,
 
-    // Registra no console todas as requisições
+    // Registra as requisições no console
     registrarLog(req, res, next) {
-        console.log(req.method + ' ' + req.originalUrl + ' ' + new Date().toLocaleString('pt-BR'));  // ex.: GET /eventoList 05/12/2026 20:00
-        next();  // segue para o próximo middleware
+        console.log(req.method + ' ' + req.originalUrl + ' ' + new Date().toLocaleString('pt-BR'));
+        next();
     },
 
-    // AUTENTICAÇÃO DO SITE: só deixa passar quem está logado (exceto a tela e o envio do login)
+    // Autenticação do site: exige login
     verificarSessao(req, res, next) {
-        if (req.session.usuarioId != undefined) {  // já logou?
-            // res.locals = variáveis disponíveis em TODAS as views desta requisição
-            res.locals.login = req.session.login;                    // login exibido no menu
-            res.locals.nomePerfil = NOMES_PERFIS[req.session.tipo];  // "Administrador", "Organizador"...
-            res.locals.isAdmin = req.session.tipo == ADMIN;          // true/false: o menu mostra "Usuários"
+        if (req.session.usuarioId != undefined) {
+            res.locals.login = req.session.login;
+            res.locals.nomePerfil = NOMES_PERFIS[req.session.tipo];
+            res.locals.isAdmin = req.session.tipo == ADMIN;
             res.locals.isOrganizador = req.session.tipo == ORGANIZADOR;
             res.locals.isParticipante = req.session.tipo == PARTICIPANTE;
-            res.locals.podeCriarEvento = req.session.tipo == ADMIN || req.session.tipo == ORGANIZADOR;  // mostra o botão "Novo evento"
-            res.locals.podeInscrever = req.session.tipo == ADMIN || req.session.tipo == PARTICIPANTE;  // mostra o botão "Inscrever-se"
-            next();  // logado: segue
+            res.locals.podeCriarEvento = req.session.tipo == ADMIN || req.session.tipo == ORGANIZADOR;
+            res.locals.podeInscrever = req.session.tipo == ADMIN || req.session.tipo == PARTICIPANTE;
+            next();
         }
-        else if ((req.url == '/') && (req.method == 'GET')) next();  // tela de login: liberada
-        else if ((req.url == '/login') && (req.method == 'POST')) next();  // envio do login: liberado
-        else res.redirect('/');                                      // o resto: manda pro login
+        else if ((req.url == '/') && (req.method == 'GET')) next();
+        else if ((req.url == '/login') && (req.method == 'POST')) next();
+        else res.redirect('/');
     },
 
-    // AUTORIZAÇÃO POR PERFIL: recebe os perfis permitidos e devolve um middleware.
-    // Uso na rota: verificarPerfil(ADMIN, ORGANIZADOR)
-    verificarPerfil(...perfisPermitidos) {  // ...junta os perfis num array: [1, 2]
-        return (req, res, next) => {        // devolve o middleware que a rota vai usar
-            if (perfisPermitidos.includes(usuarioLogado(req).tipo)) next();  // perfil está na lista: passa
-            else negarAcesso(res);          // senão: 403
+    // Permite o acesso apenas aos perfis informados
+    verificarPerfil(...perfisPermitidos) {
+        return (req, res, next) => {
+            if (perfisPermitidos.includes(usuarioLogado(req).tipo)) next();
+            else negarAcesso(res);
         };
     },
 
-    // AUTORIZAÇÃO POR DONO: quem não é admin não escolhe o "dono" do registro, ele é sempre o usuário logado.
-    // Ex.: fixarDono('organizadorId') -> o organizador só cria/edita eventos no próprio nome.
-    //      fixarDono('usuarioId')     -> o participante só se inscreve em nome próprio.
-    fixarDono(campo) {                                                // campo = nome do campo "dono" no formulário
-        return (req, res, next) => {                                  // devolve o middleware que a rota vai usar
-            const usuario = usuarioLogado(req);                       // quem está logado
-            if (usuario.tipo != ADMIN) req.body[campo] = usuario.id;  // não é admin: sobrescreve o dono com o id dele
-            next();                                                   // segue para o controller
+    // Define o usuário logado como dono do registro (exceto para o admin)
+    fixarDono(campo) {
+        return (req, res, next) => {
+            const usuario = usuarioLogado(req);
+            if (usuario.tipo != ADMIN) req.body[campo] = usuario.id;
+            next();
         };
     },
 
-    // AUTORIZAÇÃO SOBRE UM EVENTO: admin mexe em qualquer evento; organizador só nos que ele organiza.
+    // Só o admin ou o organizador do evento podem alterá-lo
     async verificarDonoEvento(req, res, next) {
         try {
-            const id = req.params.id || req.body.id;                // /eventos/:id (API e site) ou id no formulário (site)
-            const evento = await db.Evento.findByPk(id);            // busca o evento no banco
-            if (!evento) return enviarErro(res, 404, 'Evento não encontrado.');  // não existe: 404
-            const usuario = usuarioLogado(req);                     // quem está logado
-            if (usuario.tipo == ADMIN) return next();               // admin: passa sempre
-            if (evento.organizadorId == usuario.id) return next();  // é o dono: passa
-            negarAcesso(res, 'Você só pode alterar os eventos que você organiza.');  // não é dono: 403
+            const id = req.params.id || req.body.id;
+            const evento = await db.Evento.findByPk(id);
+            if (!evento) return enviarErro(res, 404, 'Evento não encontrado.');
+            const usuario = usuarioLogado(req);
+            if (usuario.tipo == ADMIN) return next();
+            if (evento.organizadorId == usuario.id) return next();
+            negarAcesso(res, 'Você só pode alterar os eventos que você organiza.');
         } catch (err) {
-            console.log(err);                                      // erro inesperado: mostra no terminal
-            enviarErro(res, 500, 'Erro ao verificar permissão.');  // e responde 500
+            console.log(err);
+            enviarErro(res, 500, 'Erro ao verificar permissão.');
         }
     },
 
-    // AUTORIZAÇÃO SOBRE UMA INSCRIÇÃO:
-    //   admin -> qualquer inscrição
-    //   organizador -> inscrições dos eventos que ele organiza
-    //   participante -> só as próprias inscrições
+    // Verifica se o usuário pode acessar a inscrição
     async verificarAcessoInscricao(req, res, next) {
         try {
-            const id = req.params.id || req.body.id;  // id da URL ou do formulário
-            const inscricao = await db.Inscricao.findByPk(id, { include: { model: db.Evento, as: 'evento' } });  // busca a inscrição já com o evento (JOIN)
-            if (!inscricao) return enviarErro(res, 404, 'Inscrição não encontrada.');  // não existe: 404
+            const id = req.params.id || req.body.id;
+            const inscricao = await db.Inscricao.findByPk(id, { include: { model: db.Evento, as: 'evento' } });
+            if (!inscricao) return enviarErro(res, 404, 'Inscrição não encontrada.');
 
-            const usuario = usuarioLogado(req);        // quem está logado
-            if (usuario.tipo == ADMIN) return next();  // admin: passa sempre
-            if (usuario.tipo == ORGANIZADOR && inscricao.evento.organizadorId == usuario.id) return next();  // organizador do evento: passa
-            if (usuario.tipo == PARTICIPANTE && inscricao.usuarioId == usuario.id) return next();  // dono da inscrição: passa
-            negarAcesso(res, 'Você não tem permissão sobre esta inscrição.');  // resto: 403
+            const usuario = usuarioLogado(req);
+            if (usuario.tipo == ADMIN) return next();
+            if (usuario.tipo == ORGANIZADOR && inscricao.evento.organizadorId == usuario.id) return next();
+            if (usuario.tipo == PARTICIPANTE && inscricao.usuarioId == usuario.id) return next();
+            negarAcesso(res, 'Você não tem permissão sobre esta inscrição.');
         } catch (err) {
-            console.log(err);                                      // erro inesperado: mostra no terminal
-            enviarErro(res, 500, 'Erro ao verificar permissão.');  // e responde 500
+            console.log(err);
+            enviarErro(res, 500, 'Erro ao verificar permissão.');
         }
     },
 
-    // FILTRO DA LISTAGEM DE INSCRIÇÕES: cada perfil só enxerga o que pode.
-    // O middleware monta o filtro (req.filtroInscricoes) e o controller apenas o aplica.
+    // Filtra as inscrições que cada perfil pode ver
     filtroInscricoes(req, res, next) {
-        const usuario = usuarioLogado(req);                     // quem está logado
-        if (usuario.tipo == ADMIN) req.filtroInscricoes = {};   // admin: sem filtro, vê tudo
-        else if (usuario.tipo == ORGANIZADOR) req.filtroInscricoes = { '$evento.organizadorId$': usuario.id };  // organizador: só dos eventos dele
-        else req.filtroInscricoes = { usuarioId: usuario.id };  // participante: só as dele
-        next();                                                 // segue para o controller, que usa o filtro no where
+        const usuario = usuarioLogado(req);
+        if (usuario.tipo == ADMIN) req.filtroInscricoes = {};
+        else if (usuario.tipo == ORGANIZADOR) req.filtroInscricoes = { '$evento.organizadorId$': usuario.id };
+        else req.filtroInscricoes = { usuarioId: usuario.id };
+        next();
     },
 
-    // AUTORIZAÇÃO SOBRE UM USUÁRIO: ninguém apaga o próprio usuário
-    // (assim o sistema nunca fica sem o administrador que está logado).
+    // Impede que o usuário apague a si mesmo
     impedirAutoExclusao(req, res, next) {
-        if (req.params.id == usuarioLogado(req).id)  // id da URL é o meu?
-            return negarAcesso(res, 'Você não pode apagar o seu próprio usuário.');  // sim: 403
-        next();                                      // não: pode apagar
+        if (req.params.id == usuarioLogado(req).id)
+            return negarAcesso(res, 'Você não pode apagar o seu próprio usuário.');
+        next();
     }
 };
